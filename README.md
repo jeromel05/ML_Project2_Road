@@ -4,7 +4,7 @@ Finding roads in satellite images, pixel by pixel. This was a group project for 
 
 **Result: F1 score of 0.908** on the AIcrowd test set, with a U-Net trained on only 100 labelled images. The method and all experiments are in the [final report](CS_433_FINAL%20REPORT.pdf).
 
-> **The code of the final model is not in this repository.** It was written in Keras. What is here is the earlier work that led to it: logistic regression, small PyTorch networks and a PyTorch U-Net.
+The final model is a Keras U-Net, in [`scripts/`](scripts). The rest of the repository is the earlier work that led to it: logistic regression, small PyTorch networks and a PyTorch U-Net.
 
 ## The task
 
@@ -35,6 +35,8 @@ The validation score is a poor guide to the test score: the model without augmen
 | Path | What |
 |---|---|
 | `CS_433_FINAL REPORT.pdf` | The report |
+| `scripts/src/run.py` | The final model: trains it (or loads saved weights), predicts the test images and writes `submission.csv` |
+| `scripts/utilities/` | The Keras U-Nets with 4 and 5 levels, patches, augmentation and post-processing |
 | `network.py` | PyTorch networks: U-Net and a small encoder-decoder |
 | `create_h5.py` | Packs the training images into one `.h5` file |
 | `database.py` | Reads that file, with random rotations and crops |
@@ -42,6 +44,27 @@ The validation score is a poor guide to the test score: the model without augmen
 | `simplest_nn.ipynb`, `simplest_longer_nn.ipynb` | First small PyTorch network, on a CPU and on Google Colab |
 | `src/` | Logistic regression on hand-made features |
 | `tf_aerial_images.py`, `mask_to_submission.py`, `submission_to_mask.py`, `src/segment_aerial_images.ipynb` | Example code provided by the course |
+
+## Run the final model
+
+The code was written for TensorFlow 1. It also runs on TensorFlow 2.15, the last version with Keras 2, which needs Python 3.9 to 3.11:
+
+```bash
+pip install "tensorflow==2.15.*" "numpy<2" scikit-learn scikit-image scipy matplotlib h5py pillow
+mkdir -p data/models data/results
+cd scripts/src
+python run.py
+```
+
+First put the course's `training/` and `test_set_images/` folders into `data/` (see below for where the data comes from). Training needs a GPU and about 18 GB of memory. The trained weights are not in the repository. If you have them as `data/models/keras_model_patch128_final.hdf5`, `python run.py True` skips the training.
+
+`run.py` is not set up exactly like the best model in the report. To get closer to it, change these settings:
+
+| Setting | In the code | In the report |
+|---|---|---|
+| Epochs (`epochs` in `run.py`) | 1 | up to 500, with early stopping |
+| Dilation (`dilation_rate` of `unet_4_layers`) | 1 | 2 |
+| Random flips (`create_train_test_generators` in `helpers.py`) | always on | off |
 
 ## Try the PyTorch code
 
