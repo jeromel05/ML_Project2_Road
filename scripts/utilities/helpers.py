@@ -97,12 +97,12 @@ def reconsrtuct_img_from_patches(patch, output_image_size=(400,400), patch_size 
 		for j in range(patch.shape[1]):
 			normalize_count[i * stride:i * stride + patch_size, j* stride:j* stride + patch_size] = \
 							normalize_count[i * stride:i * stride + patch_size, j* stride:j* stride + patch_size] + ones_patch
-		if(mode == 'max'):
-			reconstructed[i * stride:i * stride + patch_size, j* stride:j* stride + patch_size] = \
-							np.maximum(reconstructed[i * stride:i * stride + patch_size, j* stride:j* stride + patch_size], patch[i,j])
-		else:
-			reconstructed[i * stride:i * stride + patch_size, j* stride:j* stride + patch_size] = \
-							reconstructed[i * stride:i * stride + patch_size, j* stride:j* stride + patch_size] + patch[i,j]
+			if(mode == 'max'):
+				reconstructed[i * stride:i * stride + patch_size, j* stride:j* stride + patch_size] = \
+								np.maximum(reconstructed[i * stride:i * stride + patch_size, j* stride:j* stride + patch_size], patch[i,j])
+			else:
+				reconstructed[i * stride:i * stride + patch_size, j* stride:j* stride + patch_size] = \
+								reconstructed[i * stride:i * stride + patch_size, j* stride:j* stride + patch_size] + patch[i,j]
 
 	reconstructed = np.divide(reconstructed, normalize_count)
 
@@ -116,8 +116,8 @@ def create_train_test_generators(X_train, y_train, X_test, y_test, batch_size = 
 					hori_flip = False, vert_flip = False, brightness_range = [1.0,1.0], seed = 1):
 	"""Create a test and a train generator to yield images in patches of 32 to the network
 	Args:
-		X_train: train patches
-		y_train: train groundtruth patches 
+		X_train: train patches (0 to 1; multiplied by 255 in place)
+		y_train: train groundtruth patches (0 to 1; multiplied by 255 in place)
 		X_test: validation patches
 		y_test: validation groundtruth patches 
 		batch_size: size of the batches
@@ -164,6 +164,11 @@ def create_train_test_generators(X_train, y_train, X_test, y_test, batch_size = 
 	#no transform on validation dataset
 	image_datagen_val = kerasimg.ImageDataGenerator(data_format="channels_last")
 	mask_datagen_val = kerasimg.ImageDataGenerator(data_format="channels_last")
+
+	# Newer Keras versions need values from 0 to 255 for the brightness change, and older ones give the same
+	# result with them. preprocessing_function scales back to 0-1. Done in place to save memory.
+	X_train *= 255
+	y_train *= 255
 
 	# Provide the same seed and keyword arguments to the fit and flow methods
 	image_generator = image_datagen.flow(X_train, batch_size = batch_size, seed = seed)

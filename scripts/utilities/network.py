@@ -80,14 +80,14 @@ def unet_5_layers(pretrained_weights = None, input_size = (128,128,3), nb_out_ch
 						dilation_rate = dilation_rate, kernel_initializer = kernel_init)
     pool4 = MaxPooling2D(pool_size=(2, 2))(conv4)
     
-    conv5 = double_conv2d_dropout(pool3, nb_out_channels*16, activation_f = activation_f, padding = padding, \
+    conv5 = double_conv2d_dropout(pool4, nb_out_channels*16, activation_f = activation_f, padding = padding, \
 						dilation_rate = dilation_rate, kernel_initializer = kernel_init)
     pool5 = MaxPooling2D(pool_size=(2, 2))(conv5)
 
     conv6 = Conv2D(nb_out_channels*32, 3, activation = activation_f, padding = padding, kernel_initializer = kernel_init)(pool5)
     conv6 = Conv2D(nb_out_channels*32, 3, activation = activation_f, padding = padding, kernel_initializer = kernel_init)(conv6)
     
-    up6 = up(conv6, conv5, nb_out_channels*16, kernel_size = kernel_init, activation_f = activation_f, padding = padding, \
+    up6 = up(conv6, conv5, nb_out_channels*16, activation_f = activation_f, padding = padding, \
 						dilation_rate = dilation_rate, kernel_initializer = kernel_init)				
 	
     up7 = up(up6, conv4, nb_out_channels*8, activation_f = activation_f, padding = padding, \
