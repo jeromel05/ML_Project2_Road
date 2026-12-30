@@ -114,3 +114,6 @@ src/houghlines3.jpg
 src/houghlines5.jpg
 data/
 *.hdf5
+
+# Pictures in the README
+!figures/*.png
