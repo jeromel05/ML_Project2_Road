@@ -107,6 +107,8 @@ The final model is in [`scripts/`](scripts). The rest is the earlier work that l
 | `src/` | Logistic regression on hand-made features |
 | `tf_aerial_images.py`, `mask_to_submission.py`, `submission_to_mask.py`, `src/segment_aerial_images.ipynb` | Example code provided by the course |
 
-## Credits
+## Credits and license
 
-The U-Net in `network.py` is adapted from [milesial/Pytorch-UNet](https://github.com/milesial/Pytorch-UNet).
+The U-Net in `network.py` is adapted from [milesial/Pytorch-UNet](https://github.com/milesial/Pytorch-UNet), which is under GPL-3.0. This project is therefore also under the [GPL-3.0](LICENSE): you can use, change and share it, as long as you share your version under the same license.
+
+The course's example code (listed under [Files](#files)) and its satellite images belong to their authors and are not covered by this license.
