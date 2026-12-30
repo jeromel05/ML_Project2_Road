@@ -13,8 +13,6 @@ from torchvision import transforms, utils
 import torchvision.transforms.functional as TF
 import random
 import torch.nn.functional as F
-from database import *
-from helpers import *
 
 
 
@@ -27,15 +25,15 @@ import torch.nn.functional as F
 
 
 class DoubleConv(nn.Module):
-    """(reflection padding => convolution => [BN] => ReLU)"""
+    """(convolution => [BN] => ReLU) * 2"""
 
     def __init__(self, in_channels, out_channels, kernel_size=3, padding=1):
         super().__init__()
         self.double_conv = nn.Sequential(
-            nn.Conv2d(in_channels, out_channels, kernel_size, padding),
+            nn.Conv2d(in_channels, out_channels, kernel_size, padding=padding),
             nn.BatchNorm2d(out_channels),
             nn.ReLU(inplace=True),
-            nn.Conv2d(out_channels, out_channels, kernel_size, padding),
+            nn.Conv2d(out_channels, out_channels, kernel_size, padding=padding),
             nn.BatchNorm2d(out_channels),
             nn.ReLU(inplace=True)
         )
@@ -44,7 +42,7 @@ class DoubleConv(nn.Module):
         return self.double_conv(x)
 
 class ConvReflection(nn.Module):
-    """(convolution => [BN] => ReLU) * 2"""
+    """(reflection padding => convolution => [BN] => ReLU)"""
 
     def __init__(self, in_channels, out_channels, kernel_size=3, padding=1):
         super().__init__()
@@ -73,7 +71,7 @@ class Down(nn.Module):
         return self.maxpool_conv(x)
 
 
-class UpUnet(nn.Module):
+class UpUNet(nn.Module):
     """Upscaling then double conv"""
 
     def __init__(self, in_channels, out_channels, kernel_size=3, padding=1, bilinear=True):
@@ -87,7 +85,7 @@ class UpUnet(nn.Module):
 
         self.conv = DoubleConv(in_channels, out_channels, kernel_size, padding)
 
-      def forward(self, x1, x2):
+    def forward(self, x1, x2):
         x1 = self.up(x1)
         # input is CHW
         diffY = x2.size()[2] - x1.size()[2]
@@ -109,11 +107,8 @@ class OutConv(nn.Module):
         self.conv = nn.Conv2d(in_channels, out_channels, kernel_size=1)
 
     def forward(self, x):
-      if(self.sigmoid):
-
-            return self.conv(x)
-      else:
-            return nn.Sigmoid(self.conv(x))
+        x = self.conv(x)
+        return torch.sigmoid(x) if self.sigmoid else x
 
 
 #cell content is taken and adapted from https://github.com/milesial/Pytorch-UNet
@@ -134,10 +129,10 @@ class UNet(nn.Module):
         self.down2 = Down(128, 256)
         self.down3 = Down(256, 512)
         self.down4 = Down(512, 512)
-        self.up1 = UpUNet(1024, 256, bilinear)
-        self.up2 = UpUNet(512, 128, bilinear)
-        self.up3 = UpUNet(256, 64, bilinear)
-        self.up4 = UpUNet(128, 64, bilinear)
+        self.up1 = UpUNet(1024, 256, bilinear=bilinear)
+        self.up2 = UpUNet(512, 128, bilinear=bilinear)
+        self.up3 = UpUNet(256, 64, bilinear=bilinear)
+        self.up4 = UpUNet(128, 64, bilinear=bilinear)
         self.outc = OutConv(64, n_classes)
 
     def forward(self, x):
@@ -156,7 +151,7 @@ class UNet(nn.Module):
 class EncodeDecodeNet(nn.Module):
     def __init__(self, n_channels=3, n_classes=2, bilinear=True):
 
-      super(UNet, self).__init__()
+      super(EncodeDecodeNet, self).__init__()
       self.network = nn.Sequential(
             # start kernel size 5 for better processing of original image
             nn.Conv2d(3, 8, 5, stride=1, padding=2), 

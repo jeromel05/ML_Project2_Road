@@ -11,12 +11,11 @@ from torchvision import transforms, utils
 import torchvision.transforms.functional as TF
 import random
 import torch.nn.functional as F
-from database import *
-from network import *
 import re
 import glob
 
-torch.set_default_tensor_type(torch.cuda.FloatTensor)
+if torch.cuda.is_available():
+    torch.set_default_tensor_type(torch.cuda.FloatTensor)
 torch.backends.cudnn.benchmark=True
 
 def find_mean_std(test_images):
