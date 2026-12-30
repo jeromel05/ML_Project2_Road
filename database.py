@@ -12,7 +12,6 @@ from torchvision import transforms, utils
 import torchvision.transforms.functional as TF
 import random
 import torch.nn.functional as F
-from network import *
 from helpers import *
 
 class Road_Segmentation_Database(torch.utils.data.Dataset):

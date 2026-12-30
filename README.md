@@ -1,32 +1,67 @@
-# Project Road Segmentation
+# Road segmentation from satellite images
 
-For this choice of project task, we provide a set of satellite images acquired 
-from GoogleMaps. We also provide ground-truth images where each pixel is labeled 
-as road or background. 
+Finding roads in satellite images, pixel by pixel. This was a group project for the Machine Learning course (CS-433) at EPFL in 2019, by Luc Michels, Grégoire van Oldeneel and Jérôme Lüscher.
 
-Your task is to train a classifier to segment roads in these images, i.e. 
-assigns a label `road=1, background=0` to each pixel.
+**Result: F1 score of 0.908** on the AIcrowd test set, with a U-Net trained on only 100 labelled images. The method and all experiments are in the [final report](CS_433_FINAL%20REPORT.pdf).
 
-Submission system environment setup:
+> **The code of the final model is not in this repository.** It was written in Keras. What is here is the earlier work that led to it: logistic regression, small PyTorch networks and a PyTorch U-Net.
 
-1. The dataset is available from the 
-[CrowdAI page](https://www.crowdai.org/challenges/epfl-ml-road-segmentation).
+## The task
 
-2. Obtain the python notebook `segment_aerial_images.ipynb` from this github 
-folder, to see example code on how to extract the images as well as 
-corresponding labels of each pixel.
+The training set has 100 satellite images (400 × 400 pixels) with hand-labelled roads. The test set has 50 images of 608 × 608 pixels. Predictions are scored with the [F1 score](https://en.wikipedia.org/wiki/F1_score) on blocks of 16 × 16 pixels, because only about 21% of the training pixels are road and plain accuracy would be misleading.
 
-The notebook shows how to use `scikit learn` to generate features from each 
-pixel, and finally train a linear classifier to predict whether each pixel is 
-road or background. Or you can use your own code as well. Our example code here 
-also provides helper functions to visualize the images, labels and predictions. 
-In particular, the two functions `mask_to_submission.py` and 
-`submission_to_mask.py` help you to convert from the submission format to a 
-visualization, and vice versa.
+## The final model
 
-3. As a more advanced approach, try `tf_aerial_images.py`, which demonstrates 
-the use of a basic convolutional neural network in TensorFlow for the same 
-prediction task.
+1. **Patches:** images are cut into overlapping 128 × 128 patches, which gives far more training data.
+2. **Augmentation:** patches are randomly rotated (up to 45°) and changed in brightness, so diagonal and shaded roads are recognised.
+3. **Network:** a 4-level U-Net with dilated convolutions and dropout, trained with Adam and binary cross-entropy.
+4. **Prediction:** overlapping patch predictions are averaged, cut off at 0.3, and small isolated spots are removed.
 
-Evaluation Metric:
- [F1 score](https://en.wikipedia.org/wiki/F1_score)
+Selected results from the report (all are 4-level U-Nets on patches, except where noted):
+
+| Augmentation | F1 validation | F1 test set |
+|---|---|---|
+| None, without patches | 0.796 | – |
+| None | 0.973 | 0.868 |
+| Flips | 0.963 | 0.876 |
+| Rotation | 0.942 | 0.871 |
+| Rotation, 5-level U-Net | 0.924 | 0.904 |
+| **Rotation, brightness** (final model) | **0.942** | **0.908** |
+
+The validation score is a poor guide to the test score: the model without augmentation did best on validation and worse on the test set, which has more diagonal roads.
+
+## Files
+
+| Path | What |
+|---|---|
+| `CS_433_FINAL REPORT.pdf` | The report |
+| `network.py` | PyTorch networks: U-Net and a small encoder-decoder |
+| `create_h5.py` | Packs the training images into one `.h5` file |
+| `database.py` | Reads that file, with random rotations and crops |
+| `helpers.py` | F1 score and loss, predictions, submission file. The prediction functions need a CUDA GPU |
+| `simplest_nn.ipynb`, `simplest_longer_nn.ipynb` | First small PyTorch network, on a CPU and on Google Colab |
+| `src/` | Logistic regression on hand-made features |
+| `tf_aerial_images.py`, `mask_to_submission.py`, `submission_to_mask.py`, `src/segment_aerial_images.ipynb` | Example code provided by the course |
+
+## Try the PyTorch code
+
+```bash
+pip install torch torchvision h5py pillow matplotlib scipy
+python create_h5.py Datasets/training Datasets/training/data.h5
+```
+
+`Datasets/training` must hold the course's `images/` and `groundtruth/` folders. The data isn't included; it came from the [AIcrowd challenge](https://www.aicrowd.com/challenges/epfl-ml-road-segmentation).
+
+```python
+import torch
+from database import load_dataset
+from network import UNet
+
+images, roads = next(iter(load_dataset("Datasets/training/data.h5", training=True)))
+net = UNet(n_channels=3, n_classes=1).to(images.device)
+loss = torch.nn.BCEWithLogitsLoss()(net(images), roads)  # UNet returns logits
+```
+
+## Credits
+
+The U-Net in `network.py` is adapted from [milesial/Pytorch-UNet](https://github.com/milesial/Pytorch-UNet).
